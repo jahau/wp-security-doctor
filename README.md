@@ -1,5 +1,9 @@
 # WP Security Doctor
 
+[![CI](https://github.com/jahau/wp-security-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/jahau/wp-security-doctor/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jahau/wp-security-doctor)](https://github.com/jahau/wp-security-doctor/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A **read-only, offline-by-default** security audit for WordPress installations on disk.
 It inspects configuration, file locations, permissions and core integrity, then reports
 structured findings with evidence, remediation and links to the official WordPress

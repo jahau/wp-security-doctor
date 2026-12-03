@@ -1,9 +1,14 @@
 """Command-line interface.
 
-Exit codes:
+Exit codes for ``scan``:
   0  scan completed, no open finding at or above --fail-on
   1  scan completed, at least one FAIL/WARN finding at or above --fail-on
   2  usage error, target is not WordPress, or the scan could not run
+
+Exit codes for ``compare``:
+  0  comparison written; no new or worsened open finding at or above --fail-on
+  1  at least one new or worsened open finding at or above --fail-on (default: never)
+  2  usage error, or a report cannot be read or is not a compatible report
 """
 
 from __future__ import annotations
@@ -19,7 +24,7 @@ from .detect import DetectionError
 from .fs import is_within
 from .models import Finding, Rule, Severity, Status
 
-COMMANDS = ("scan", "rules")
+COMMANDS = ("scan", "compare", "rules")
 FAIL_ON = ("info", "low", "medium", "high", "critical", "never")
 
 
@@ -106,6 +111,24 @@ def build_parser() -> argparse.ArgumentParser:
         help="bytes read per file for content heuristics",
     )
 
+    c = sub.add_parser(
+        "compare",
+        help="compare two saved JSON reports (offline; reads only the two files)",
+        description="Compare two reports written by `scan --format json`. Findings are matched by rule ID "
+        "and classified as new, resolved, changed or unchanged. Nothing is scanned.",
+    )
+    c.add_argument("base", type=Path, help="earlier report (scan --format json)")
+    c.add_argument("head", type=Path, help="later report (scan --format json)")
+    c.add_argument("--format", choices=("text", "json"), default="text")
+    c.add_argument("--output", "-o", type=Path, help="write the comparison to a file")
+    c.add_argument(
+        "--fail-on",
+        choices=FAIL_ON,
+        default="never",
+        help="exit 1 if a new or worsened FAIL/WARN finding has at least this severity (default: never)",
+    )
+    c.add_argument("--color", choices=("auto", "always", "never"), default="auto")
+
     sub.add_parser("rules", help="list all rules")
     return p
 
@@ -126,6 +149,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     if args.command == "rules":
         return _list_rules()
+    if args.command == "compare":
+        return _compare(args)
     return _scan(args, parser)
 
 
@@ -194,6 +219,37 @@ def _scan(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     else:
         _write_stdout(text)
     return _exit_code(report.findings, args.fail_on)
+
+
+def _compare(args: argparse.Namespace) -> int:
+    from .compare import ReportError, compare_files, render_comparison_json, render_comparison_text, terminal_safe
+    from .report import use_color
+
+    if args.output is not None:
+        out = args.output.resolve()
+        if out in (args.base.resolve(), args.head.resolve()):
+            print("error: --output must not overwrite one of the compared reports.", file=sys.stderr)
+            return 2
+    try:
+        comparison = compare_files(args.base, args.head)
+    except ReportError as exc:
+        print(f"error: {terminal_safe(str(exc))}", file=sys.stderr)
+        return 2
+    if args.format == "json":
+        text = render_comparison_json(comparison)
+    else:
+        stream = sys.stdout if args.output is None else None
+        text = render_comparison_text(comparison, color=use_color(stream, args.color))
+    if args.output is not None:
+        try:
+            args.output.write_text(text, encoding="utf-8")
+        except OSError as exc:
+            print(f"error: cannot write {args.output}: {exc}", file=sys.stderr)
+            return 2
+    else:
+        _write_stdout(text)
+    threshold = None if args.fail_on == "never" else Severity(args.fail_on.upper())
+    return 1 if comparison.worsened(threshold) else 0
 
 
 def _write_stdout(text: str) -> None:

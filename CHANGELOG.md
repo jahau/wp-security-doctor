@@ -4,6 +4,42 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Adds `compare` for comparing two saved scans. Scanning is unchanged: `scan` output, the JSON
+report format (`schema_version: 1`) and exit codes are the same as in 0.3.0.
+
+### Added
+
+- `wp-security-doctor compare BASE.json HEAD.json` compares two reports written by
+  `scan --format json` and classifies every finding as new, resolved, changed or unchanged.
+  - Findings are matched by rule ID (WPSD-SCAN-002 also by its title), so the order of
+    findings and locations in the files does not matter.
+  - Changes in status, severity, basis and locations are listed. A finding that became UNKNOWN
+    or SKIPPED is reported as changed, never as resolved.
+  - Check categories scanned in only one report are listed as not compared instead of being
+    reported as resolved or new.
+  - Terminal summary and a machine-readable JSON comparison (`--format json`, `schema_version: 1`).
+  - `--fail-on LEVEL` (default `never`) exits with 1 when a new or worsened open finding reaches
+    the level, for use in CI. Invalid or incompatible reports exit with 2.
+- [Example comparison](docs/examples/snapshot-comparison) with two synthetic reports and both
+  output formats, checked by the test suite.
+
+### Security
+
+- `compare` reads only the two files it is given, never scans, never writes into the
+  installation and makes no network connections or subprocess calls (covered by tests).
+- Reports are validated strictly (schema version, tool name, enumerations, unique rule IDs,
+  duplicate JSON keys, NaN, size and nesting limits) before anything is compared.
+- Absolute paths including both scan roots, credentials in URLs, sensitive query parameters and
+  `password=`-style values are removed from the comparison. Control characters and bidirectional
+  overrides from the reports are escaped in terminal output.
+
+### Changed
+
+- `compare` is a new subcommand, so `wp-security-doctor compare` no longer means "scan a directory
+  named `compare`". Use `wp-security-doctor scan compare` or `./compare` for that.
+
 ## [0.3.0] - 2026-11-20
 
 Adds SARIF output so findings can be shown in GitHub code scanning. Nothing else in the
@@ -96,6 +132,7 @@ offline by default.
 - Initial prototype: `python wp_doctor.py <path>`, with basic `WP_DEBUG`/`DISALLOW_FILE_EDIT`
   checks, PHP files in uploads, and world-writable directories.
 
+[Unreleased]: https://github.com/jahau/wp-security-doctor/compare/v0.3.0...HEAD
 [0.3.0]: https://github.com/jahau/wp-security-doctor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jahau/wp-security-doctor/compare/6e7d9f2...v0.2.0
 [0.1.0]: https://github.com/jahau/wp-security-doctor/commit/6e7d9f2

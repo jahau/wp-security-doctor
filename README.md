@@ -48,6 +48,7 @@ wp-security-doctor scan /path/to/wordpress --checks core,files,config
 wp-security-doctor scan /path/to/wordpress --offline             # guarantee: no network at all
 wp-security-doctor scan /path/to/wordpress -o /tmp/report.json --format json
 wp-security-doctor rules                                         # list every rule ID
+wp-security-doctor compare before.json after.json                # compare two saved JSON reports
 
 python wp_doctor.py /path/to/wordpress                           # 0.1 command, still supported
 python -m wp_security_doctor scan /path/to/wordpress
@@ -211,6 +212,78 @@ included where known. The log contains no absolute paths, host or user names, ti
 secrets. See [docs/github-code-scanning.md](docs/github-code-scanning.md) for the full mapping,
 and [an example workflow](docs/examples/wp-security-doctor-code-scanning.yml) that uploads the
 results with `github/codeql-action/upload-sarif`.
+
+### Comparing two scans
+
+`compare` reads two reports saved with `--format json` and shows what changed between them, for
+example before and after a hardening session, or between last week's scan and today's. It only
+reads the two files you name: it does not scan anything, does not touch the installation and does
+not use the network.
+
+```bash
+wp-security-doctor scan /var/www/site --format json -o /srv/reports/2026-11-01.json
+# ... later ...
+wp-security-doctor scan /var/www/site --format json -o /srv/reports/2026-12-01.json
+wp-security-doctor compare /srv/reports/2026-11-01.json /srv/reports/2026-12-01.json
+```
+
+```text
+WP Security Doctor 0.3.0 - snapshot comparison (reads two saved reports)
+Base     base-report.json (wp-security-doctor 0.3.0, WordPress 6.6.2, checks: core,config,files,plugins)
+Head     head-report.json (wp-security-doctor 0.3.0, WordPress 6.6.2, checks: core,config,files,plugins)
+Compared config, core, files, plugins
+
+NEW        HIGH     WPSD-CORE-002  Core files differ from official checksums
+    Now         FAIL HIGH (verified)
+    Location    wp-includes/functions.php
+
+CHANGED    HIGH     WPSD-FILES-001  PHP files in the uploads directory
+    Was         WARN HIGH (heuristic)
+    Now         WARN HIGH (heuristic)
+    Added       wp-content/uploads/2024/06/thumb.php
+    Removed     wp-content/uploads/2024/05/old-cache.php
+
+RESOLVED   MEDIUM   WPSD-CONFIG-002  WP_DEBUG is enabled
+    Was         WARN MEDIUM (observed)
+    Now         PASS
+...
+Summary  NEW 3  CHANGED 1  RESOLVED 4  UNCHANGED 18
+Open     base 5  head 4  (FAIL/WARN findings in compared categories)
+```
+
+The full example, with both input reports and the JSON output, is in
+[docs/examples/snapshot-comparison](docs/examples/snapshot-comparison).
+
+Findings are matched by rule ID, so their order in the files does not matter. *Open* means FAIL
+or WARN.
+
+| Class | Meaning |
+| --- | --- |
+| `new` | Open in the later report; PASS or absent in the earlier one. |
+| `resolved` | Open in the earlier report; PASS or absent in the later one. |
+| `changed` | Status, severity, basis or locations differ, including a change to or from UNKNOWN or SKIPPED. A check that could not run is never counted as resolved. |
+| `unchanged` | Same status, severity, basis and locations. |
+
+- Evidence text is not compared, because it contains counts that differ between any two scans.
+- A check category scanned in only one of the reports (for example `--checks config` in one run)
+  is left out and listed as not compared, because a missing finding there means "not scanned".
+- Location lists are capped at 50 entries per finding in a report; when a list was capped, the
+  comparison says so.
+- Absolute paths, the scan roots, credentials in URLs and sensitive query parameters are removed
+  from the output. The output only says whether the scan roots differ.
+- Both files must be scan reports with `schema_version: 1`. Anything else (another schema version,
+  a SARIF log, a finding without a `rule_id`, a duplicated rule) is rejected with exit code 2.
+
+| Option | Meaning |
+| --- | --- |
+| `--format text\|json` | Output format (default `text`). JSON has `schema_version: 1` and lists every compared finding with its class. |
+| `--fail-on LEVEL` | Exit with 1 if a new or worsened FAIL/WARN finding has at least this severity (default `never`). Worsened means: it became open, its severity rose, WARN became FAIL, or it gained locations. |
+| `--output FILE` | Write the comparison to a file (never over one of the two reports). |
+| `--color auto\|always\|never` | Terminal colors (also respects `NO_COLOR`). |
+
+**Exit codes for `compare`:** `0` = comparison written and nothing at or above `--fail-on`; `1` =
+at least one new or worsened open finding at or above `--fail-on`; `2` = usage error, or a report
+cannot be read or is not compatible. `scan` exit codes are unchanged.
 
 ## Reading the results
 

@@ -1,0 +1,874 @@
+{
+  "schema_version": 1,
+  "kind": "wp-security-doctor-comparison",
+  "tool": {
+    "name": "wp-security-doctor",
+    "version": "0.3.0"
+  },
+  "base": {
+    "file": "base-report.json",
+    "tool_version": "0.3.0",
+    "wordpress_version": "6.6.2",
+    "layout": "standard",
+    "checks": [
+      "core",
+      "config",
+      "files",
+      "plugins"
+    ]
+  },
+  "head": {
+    "file": "head-report.json",
+    "tool_version": "0.3.0",
+    "wordpress_version": "6.6.2",
+    "layout": "standard",
+    "checks": [
+      "core",
+      "config",
+      "files",
+      "plugins"
+    ]
+  },
+  "same_scan_root": true,
+  "compared_categories": [
+    "config",
+    "core",
+    "files",
+    "plugins"
+  ],
+  "not_compared": [],
+  "summary": {
+    "new": 3,
+    "changed": 1,
+    "resolved": 4,
+    "unchanged": 18,
+    "worsened": 4,
+    "open": {
+      "base": 5,
+      "head": 4
+    }
+  },
+  "findings": [
+    {
+      "identity": "WPSD-CORE-002",
+      "rule_id": "WPSD-CORE-002",
+      "category": "core",
+      "title": "Core files differ from official checksums",
+      "classification": "new",
+      "worsened": true,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "verified",
+        "title": "Core files match official checksums",
+        "locations": []
+      },
+      "head": {
+        "status": "FAIL",
+        "severity": "HIGH",
+        "basis": "verified",
+        "title": "Core files differ from official checksums",
+        "locations": [
+          "wp-includes/functions.php"
+        ]
+      },
+      "changes": [
+        {
+          "field": "status",
+          "base": "PASS",
+          "head": "FAIL"
+        },
+        {
+          "field": "severity",
+          "base": "INFO",
+          "head": "HIGH"
+        }
+      ],
+      "locations_added": [
+        "wp-includes/functions.php"
+      ],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-FILES-003",
+      "rule_id": "WPSD-FILES-003",
+      "category": "files",
+      "title": "Code patterns associated with web shells or obfuscation",
+      "classification": "new",
+      "worsened": true,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "heuristic",
+        "title": "No web-shell/obfuscation patterns matched",
+        "locations": []
+      },
+      "head": {
+        "status": "WARN",
+        "severity": "HIGH",
+        "basis": "heuristic",
+        "title": "Code patterns associated with web shells or obfuscation",
+        "locations": [
+          "wp-content/uploads/2024/06/thumb.php:1 (eval of decoded/obfuscated data)"
+        ]
+      },
+      "changes": [
+        {
+          "field": "status",
+          "base": "PASS",
+          "head": "WARN"
+        },
+        {
+          "field": "severity",
+          "base": "INFO",
+          "head": "HIGH"
+        }
+      ],
+      "locations_added": [
+        "wp-content/uploads/2024/06/thumb.php:1 (eval of decoded/obfuscated data)"
+      ],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-FILES-005",
+      "rule_id": "WPSD-FILES-005",
+      "category": "files",
+      "title": "Backup copies of wp-config.php",
+      "classification": "new",
+      "worsened": true,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "No wp-config.php backup copies",
+        "locations": []
+      },
+      "head": {
+        "status": "WARN",
+        "severity": "HIGH",
+        "basis": "observed",
+        "title": "Backup copies of wp-config.php",
+        "locations": [
+          "wp-config.php.bak"
+        ]
+      },
+      "changes": [
+        {
+          "field": "status",
+          "base": "PASS",
+          "head": "WARN"
+        },
+        {
+          "field": "severity",
+          "base": "INFO",
+          "head": "HIGH"
+        }
+      ],
+      "locations_added": [
+        "wp-config.php.bak"
+      ],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-FILES-001",
+      "rule_id": "WPSD-FILES-001",
+      "category": "files",
+      "title": "PHP files in the uploads directory",
+      "classification": "changed",
+      "worsened": true,
+      "base": {
+        "status": "WARN",
+        "severity": "HIGH",
+        "basis": "heuristic",
+        "title": "PHP files in the uploads directory",
+        "locations": [
+          "wp-content/uploads/2024/05/old-cache.php"
+        ]
+      },
+      "head": {
+        "status": "WARN",
+        "severity": "HIGH",
+        "basis": "heuristic",
+        "title": "PHP files in the uploads directory",
+        "locations": [
+          "wp-content/uploads/2024/06/thumb.php"
+        ]
+      },
+      "changes": [],
+      "locations_added": [
+        "wp-content/uploads/2024/06/thumb.php"
+      ],
+      "locations_removed": [
+        "wp-content/uploads/2024/05/old-cache.php"
+      ],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-002",
+      "rule_id": "WPSD-CONFIG-002",
+      "category": "config",
+      "title": "WP_DEBUG is enabled",
+      "classification": "resolved",
+      "worsened": false,
+      "base": {
+        "status": "WARN",
+        "severity": "MEDIUM",
+        "basis": "observed",
+        "title": "WP_DEBUG is enabled",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "WP_DEBUG is off",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [
+        {
+          "field": "status",
+          "base": "WARN",
+          "head": "PASS"
+        },
+        {
+          "field": "severity",
+          "base": "MEDIUM",
+          "head": "INFO"
+        }
+      ],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-003",
+      "rule_id": "WPSD-CONFIG-003",
+      "category": "config",
+      "title": "Errors are displayed to visitors (WP_DEBUG_DISPLAY)",
+      "classification": "resolved",
+      "worsened": false,
+      "base": {
+        "status": "FAIL",
+        "severity": "MEDIUM",
+        "basis": "observed",
+        "title": "Errors are displayed to visitors (WP_DEBUG_DISPLAY)",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "PHP errors are not displayed by WordPress",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [
+        {
+          "field": "status",
+          "base": "FAIL",
+          "head": "PASS"
+        },
+        {
+          "field": "severity",
+          "base": "MEDIUM",
+          "head": "INFO"
+        }
+      ],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-006",
+      "rule_id": "WPSD-CONFIG-006",
+      "category": "config",
+      "title": "Built-in theme/plugin file editor is enabled",
+      "classification": "resolved",
+      "worsened": false,
+      "base": {
+        "status": "WARN",
+        "severity": "MEDIUM",
+        "basis": "observed",
+        "title": "Built-in theme/plugin file editor is enabled",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "Dashboard file editor is disabled",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [
+        {
+          "field": "status",
+          "base": "WARN",
+          "head": "PASS"
+        },
+        {
+          "field": "severity",
+          "base": "MEDIUM",
+          "head": "INFO"
+        }
+      ],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-007",
+      "rule_id": "WPSD-CONFIG-007",
+      "category": "config",
+      "title": "FORCE_SSL_ADMIN is not enabled",
+      "classification": "resolved",
+      "worsened": false,
+      "base": {
+        "status": "WARN",
+        "severity": "LOW",
+        "basis": "observed",
+        "title": "FORCE_SSL_ADMIN is not enabled",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "FORCE_SSL_ADMIN is enabled",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [
+        {
+          "field": "status",
+          "base": "WARN",
+          "head": "PASS"
+        },
+        {
+          "field": "severity",
+          "base": "LOW",
+          "head": "INFO"
+        }
+      ],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-001",
+      "rule_id": "WPSD-CONFIG-001",
+      "category": "config",
+      "title": "wp-config.php located and parsed",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "wp-config.php located and parsed",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "wp-config.php located and parsed",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-004",
+      "rule_id": "WPSD-CONFIG-004",
+      "category": "config",
+      "title": "WP_DEBUG_LOG does not target the public default path",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "WP_DEBUG_LOG does not target the public default path",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "WP_DEBUG_LOG does not target the public default path",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-005",
+      "rule_id": "WPSD-CONFIG-005",
+      "category": "config",
+      "title": "SCRIPT_DEBUG is off",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "SCRIPT_DEBUG is off",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "SCRIPT_DEBUG is off",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-008",
+      "rule_id": "WPSD-CONFIG-008",
+      "category": "config",
+      "title": "Authentication keys/salts are set",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "Authentication keys/salts are set",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "Authentication keys/salts are set",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-009",
+      "rule_id": "WPSD-CONFIG-009",
+      "category": "config",
+      "title": "Automatic core updates are not disabled",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "Automatic core updates are not disabled",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "Automatic core updates are not disabled",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-010",
+      "rule_id": "WPSD-CONFIG-010",
+      "category": "config",
+      "title": "WP_ALLOW_REPAIR is off",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "WP_ALLOW_REPAIR is off",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "WP_ALLOW_REPAIR is off",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CONFIG-011",
+      "rule_id": "WPSD-CONFIG-011",
+      "category": "config",
+      "title": "ALLOW_UNFILTERED_UPLOADS is off",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "ALLOW_UNFILTERED_UPLOADS is off",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "ALLOW_UNFILTERED_UPLOADS is off",
+        "locations": [
+          "wp-config.php"
+        ]
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CORE-001",
+      "rule_id": "WPSD-CORE-001",
+      "category": "core",
+      "title": "WordPress installation detected",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "WordPress installation detected",
+        "locations": []
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "WordPress installation detected",
+        "locations": []
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CORE-003",
+      "rule_id": "WPSD-CORE-003",
+      "category": "core",
+      "title": "No unexpected files in core directories",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "verified",
+        "title": "No unexpected files in core directories",
+        "locations": []
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "verified",
+        "title": "No unexpected files in core directories",
+        "locations": []
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-CORE-004",
+      "rule_id": "WPSD-CORE-004",
+      "category": "core",
+      "title": "No core files missing",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "verified",
+        "title": "No core files missing",
+        "locations": []
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "verified",
+        "title": "No core files missing",
+        "locations": []
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-FILES-002",
+      "rule_id": "WPSD-FILES-002",
+      "category": "files",
+      "title": "No PHP files in unusual locations",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "heuristic",
+        "title": "No PHP files in unusual locations",
+        "locations": []
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "heuristic",
+        "title": "No PHP files in unusual locations",
+        "locations": []
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-FILES-004",
+      "rule_id": "WPSD-FILES-004",
+      "category": "files",
+      "title": "No PHP code hidden in media files",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "heuristic",
+        "title": "No PHP code hidden in media files",
+        "locations": []
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "heuristic",
+        "title": "No PHP code hidden in media files",
+        "locations": []
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-FILES-006",
+      "rule_id": "WPSD-FILES-006",
+      "category": "files",
+      "title": "No database dumps or archives in the web root",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "No database dumps or archives in the web root",
+        "locations": []
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "No database dumps or archives in the web root",
+        "locations": []
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-FILES-007",
+      "rule_id": "WPSD-FILES-007",
+      "category": "files",
+      "title": "No log files in the web root",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "No log files in the web root",
+        "locations": []
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "No log files in the web root",
+        "locations": []
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-FILES-008",
+      "rule_id": "WPSD-FILES-008",
+      "category": "files",
+      "title": "No development tools in the web root",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "No development tools in the web root",
+        "locations": []
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "No development tools in the web root",
+        "locations": []
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-PLUGIN-001",
+      "rule_id": "WPSD-PLUGIN-001",
+      "category": "plugins",
+      "title": "Installed plugins",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "Installed plugins",
+        "locations": [
+          "hello-synthetic 1.2.3"
+        ]
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "Installed plugins",
+        "locations": [
+          "hello-synthetic 1.2.3"
+        ]
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-PLUGIN-002",
+      "rule_id": "WPSD-PLUGIN-002",
+      "category": "plugins",
+      "title": "No must-use plugins or drop-ins",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "No must-use plugins or drop-ins",
+        "locations": []
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "No must-use plugins or drop-ins",
+        "locations": []
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    },
+    {
+      "identity": "WPSD-SCAN-001",
+      "rule_id": "WPSD-SCAN-001",
+      "category": "scan",
+      "title": "Scan coverage complete",
+      "classification": "unchanged",
+      "worsened": false,
+      "base": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "Scan coverage complete",
+        "locations": []
+      },
+      "head": {
+        "status": "PASS",
+        "severity": "INFO",
+        "basis": "observed",
+        "title": "Scan coverage complete",
+        "locations": []
+      },
+      "changes": [],
+      "locations_added": [],
+      "locations_removed": [],
+      "locations_truncated": false
+    }
+  ]
+}

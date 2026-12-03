@@ -1,0 +1,523 @@
+{
+  "schema_version": 1,
+  "tool": {
+    "name": "wp-security-doctor",
+    "version": "0.3.0"
+  },
+  "target": {
+    "scan_root": "/var/www/example.com",
+    "core_dir": ".",
+    "layout": "standard",
+    "wordpress_version": "6.6.2",
+    "locale": null,
+    "config_file": "wp-config.php",
+    "content_dir": "wp-content"
+  },
+  "scan": {
+    "checks": [
+      "core",
+      "config",
+      "files",
+      "plugins"
+    ],
+    "offline": true,
+    "network_integrations": [],
+    "read_only": true,
+    "platform": "Linux"
+  },
+  "summary": {
+    "counts": {
+      "PASS": 22,
+      "WARN": 3,
+      "FAIL": 1,
+      "SKIPPED": 0,
+      "UNKNOWN": 0
+    },
+    "highest_open_severity": "HIGH"
+  },
+  "disclaimer": "This is a read-only configuration and file-system audit. Passing every check does not mean the site is secure: it does not test the running site, the database, user accounts, server configuration or known plugin vulnerabilities, and its heuristics can miss malware or flag legitimate code.",
+  "findings": [
+    {
+      "rule_id": "WPSD-CORE-002",
+      "title": "Core files differ from official checksums",
+      "category": "core",
+      "severity": "HIGH",
+      "status": "FAIL",
+      "basis": "verified",
+      "locations": [
+        "wp-includes/functions.php"
+      ],
+      "evidence": [
+        "checksum source: local file checksums.json; 13 entries",
+        "1 modified file(s)"
+      ],
+      "explanation": "These core files do not match the official WordPress.org checksums for the declared version and locale. Core files should never be edited; a mismatch is a confirmed modification (malicious or not).",
+      "remediation": "Compare the files with a clean copy of the same version, then reinstall core (Dashboard > Updates > Re-install, or wp core download --force --skip-content). If the changes are malicious, treat the site as compromised.",
+      "references": [
+        "https://developer.wordpress.org/cli/commands/core/verify-checksums/",
+        "https://wordpress.org/documentation/article/faq-my-site-was-hacked/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-FILES-001",
+      "title": "PHP files in the uploads directory",
+      "category": "files",
+      "severity": "HIGH",
+      "status": "WARN",
+      "basis": "heuristic",
+      "locations": [
+        "wp-content/uploads/2024/06/thumb.php"
+      ],
+      "evidence": [
+        "1 PHP-like file(s) under wp-content/uploads"
+      ],
+      "explanation": "wp-content/uploads should only hold media and documents. Executable PHP there is a common sign of a web shell or a vulnerable upload handler, although a few plugins store PHP stubs or cache files there legitimately.",
+      "remediation": "Inspect each file. If it is not created by a plugin you trust, take the site offline, preserve a copy for analysis and follow the hacked-site FAQ. Prevent PHP execution in uploads at the web-server level.",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/security/hardening/",
+        "https://wordpress.org/documentation/article/faq-my-site-was-hacked/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-FILES-003",
+      "title": "Code patterns associated with web shells or obfuscation",
+      "category": "files",
+      "severity": "HIGH",
+      "status": "WARN",
+      "basis": "heuristic",
+      "locations": [
+        "wp-content/uploads/2024/06/thumb.php:1 (eval of decoded/obfuscated data)"
+      ],
+      "evidence": [
+        "15 PHP-like file(s) scanned (first 2048 KiB of each)",
+        "1 pattern match(es)"
+      ],
+      "explanation": "These patterns (eval of decoded data, execution of request parameters, known web-shell markers, very long encoded blobs) are typical of malware, but some legitimate plugins, licensing code and libraries use them too.",
+      "remediation": "Review the reported lines. Compare plugin/theme files with a fresh copy from the vendor. If the code is malicious, treat the whole site as compromised.",
+      "references": [
+        "https://wordpress.org/documentation/article/faq-my-site-was-hacked/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-FILES-005",
+      "title": "Backup copies of wp-config.php",
+      "category": "files",
+      "severity": "HIGH",
+      "status": "WARN",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php.bak"
+      ],
+      "evidence": [
+        "1 file(s) found; whether they are downloadable depends on the web-server configuration"
+      ],
+      "explanation": "Copies such as wp-config.php.bak or wp-config.php~ are not executed by PHP, so a web server may serve them as plain text, exposing database credentials and salts.",
+      "remediation": "Delete the copies from the web root (keep backups elsewhere) and rotate the database password and salts if the files may have been downloaded.",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/security/hardening/",
+        "https://developer.wordpress.org/advanced-administration/security/backup/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-001",
+      "title": "wp-config.php located and parsed",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "location: wp-config.php"
+      ],
+      "explanation": "The configuration file was located and its define() calls were parsed statically.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/apis/wp-config-php/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-002",
+      "title": "WP_DEBUG is off",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "WP_DEBUG = false (line 16)"
+      ],
+      "explanation": "WP_DEBUG turns on verbose PHP notices and debugging behaviour. On a production site it can reveal file paths, plugin internals and query details to visitors or logs.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/",
+        "https://developer.wordpress.org/advanced-administration/security/hardening/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-003",
+      "title": "PHP errors are not displayed by WordPress",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "WP_DEBUG = false (line 16)",
+        "WP_DEBUG_DISPLAY is not defined"
+      ],
+      "explanation": "When WP_DEBUG is true, WP_DEBUG_DISPLAY defaults to true, which prints PHP errors into page output. Error messages commonly disclose absolute paths and code details.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-004",
+      "title": "WP_DEBUG_LOG does not target the public default path",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "WP_DEBUG = false (line 16)",
+        "WP_DEBUG_LOG is not defined"
+      ],
+      "explanation": "WP_DEBUG_LOG = true writes wp-content/debug.log, which most web servers serve to anyone who requests it unless access is explicitly denied.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-005",
+      "title": "SCRIPT_DEBUG is off",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "SCRIPT_DEBUG is not defined"
+      ],
+      "explanation": "SCRIPT_DEBUG loads unminified development versions of core CSS and JavaScript. It is a development setting and slightly increases information exposure and page weight.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-006",
+      "title": "Dashboard file editor is disabled",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "DISALLOW_FILE_EDIT = true (line 17)",
+        "DISALLOW_FILE_MODS is not defined"
+      ],
+      "explanation": "Without DISALLOW_FILE_EDIT, any administrator account (including a compromised one) can edit PHP code from the dashboard, turning an account takeover into code execution.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/security/hardening/",
+        "https://developer.wordpress.org/apis/wp-config-php/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-007",
+      "title": "FORCE_SSL_ADMIN is enabled",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "FORCE_SSL_ADMIN = true (line 18)"
+      ],
+      "explanation": "FORCE_SSL_ADMIN makes WordPress require HTTPS for logins and the dashboard. HTTPS may also be enforced by the web server or a proxy, which this offline audit cannot see.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/security/https/",
+        "https://developer.wordpress.org/apis/wp-config-php/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-008",
+      "title": "Authentication keys/salts are set",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "all 8 keys/salts defined with unique, non-placeholder values"
+      ],
+      "explanation": "The eight keys/salts sign login cookies and nonces. Missing, placeholder or short values make cookies easier to forge.",
+      "remediation": "",
+      "references": [
+        "https://api.wordpress.org/secret-key/1.1/salt/",
+        "https://developer.wordpress.org/apis/wp-config-php/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-009",
+      "title": "Automatic core updates are not disabled",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "AUTOMATIC_UPDATER_DISABLED is not defined",
+        "WP_AUTO_UPDATE_CORE is not defined"
+      ],
+      "explanation": "Disabling the background updater means security releases are not applied automatically.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/upgrade/upgrading/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-010",
+      "title": "WP_ALLOW_REPAIR is off",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "WP_ALLOW_REPAIR is not defined"
+      ],
+      "explanation": "With WP_ALLOW_REPAIR true, /wp-admin/maint/repair.php is reachable without logging in and can be used to trigger expensive database operations.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/apis/wp-config-php/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CONFIG-011",
+      "title": "ALLOW_UNFILTERED_UPLOADS is off",
+      "category": "config",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "wp-config.php"
+      ],
+      "evidence": [
+        "ALLOW_UNFILTERED_UPLOADS is not defined"
+      ],
+      "explanation": "ALLOW_UNFILTERED_UPLOADS lets privileged users upload any file type, including executable scripts, bypassing WordPress' MIME type allow-list.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/apis/wp-config-php/",
+        "https://developer.wordpress.org/advanced-administration/security/hardening/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CORE-001",
+      "title": "WordPress installation detected",
+      "category": "core",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [],
+      "evidence": [
+        "declared version: 6.6.2",
+        "locale package: en_US (default)",
+        "layout: standard",
+        "core directory: ."
+      ],
+      "explanation": "Core version and layout as declared in wp-includes/version.php. The declared version can be edited by an attacker; only checksum verification confirms it.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/server/wordpress-in-directory/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CORE-003",
+      "title": "No unexpected files in core directories",
+      "category": "core",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "verified",
+      "locations": [],
+      "evidence": [
+        "checksum source: local file checksums.json; 13 entries"
+      ],
+      "explanation": "These files are inside wp-admin/, wp-includes/ or the core root but are not part of the official release. They can be leftovers from old versions, host tooling or injected code.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/cli/commands/core/verify-checksums/",
+        "https://wordpress.org/documentation/article/faq-my-site-was-hacked/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-CORE-004",
+      "title": "No core files missing",
+      "category": "core",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "verified",
+      "locations": [],
+      "evidence": [
+        "checksum source: local file checksums.json; 13 entries"
+      ],
+      "explanation": "Files listed in the official checksums are missing. This is often deliberate (e.g. readme.html removed) but can also indicate a broken update.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/cli/commands/core/verify-checksums/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-FILES-002",
+      "title": "No PHP files in unusual locations",
+      "category": "files",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "heuristic",
+      "locations": [],
+      "evidence": [],
+      "explanation": "Hidden PHP files, double extensions such as image.jpg.php, unknown PHP files directly in wp-content and leftovers in wp-content/upgrade are frequently used to hide malicious code.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/security/hardening/",
+        "https://wordpress.org/documentation/article/faq-my-site-was-hacked/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-FILES-004",
+      "title": "No PHP code hidden in media files",
+      "category": "files",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "heuristic",
+      "locations": [],
+      "evidence": [],
+      "explanation": "A file with an image or document extension whose content starts with or contains a PHP open tag is often a payload waiting to be included by another script.",
+      "remediation": "",
+      "references": [
+        "https://wordpress.org/documentation/article/faq-my-site-was-hacked/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-FILES-006",
+      "title": "No database dumps or archives in the web root",
+      "category": "files",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [],
+      "evidence": [],
+      "explanation": "SQL dumps and site archives in a web-accessible directory can be downloaded by anyone who guesses the name and usually contain password hashes and secrets.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/security/backup/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-FILES-007",
+      "title": "No log files in the web root",
+      "category": "files",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [],
+      "evidence": [],
+      "explanation": "debug.log and PHP error_log files often contain paths, queries and sometimes personal data, and are served by default by many web servers.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-FILES-008",
+      "title": "No development tools in the web root",
+      "category": "files",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [],
+      "evidence": [],
+      "explanation": "phpinfo() pages, database tools such as Adminer, .env files and version-control directories reveal configuration or give direct access to data.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/security/hardening/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-PLUGIN-001",
+      "title": "Installed plugins",
+      "category": "plugins",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [
+        "hello-synthetic 1.2.3"
+      ],
+      "evidence": [
+        "1 plugin(s) found",
+        "versions are as declared, not verified"
+      ],
+      "explanation": "Plugins found in the plugins directory with the version declared in their header. Keep this list short and up to date; check versions against a vulnerability database.",
+      "remediation": "",
+      "references": [
+        "https://developer.wordpress.org/advanced-administration/security/hardening/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-PLUGIN-002",
+      "title": "No must-use plugins or drop-ins",
+      "category": "plugins",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [],
+      "evidence": [
+        "no must-use plugins or drop-ins"
+      ],
+      "explanation": "Must-use plugins and drop-ins load automatically and are not listed on the regular Plugins screen, so they are a popular place to hide persistent malware. Many hosts and caching plugins install them legitimately.",
+      "remediation": "",
+      "references": [
+        "https://wordpress.org/documentation/article/faq-my-site-was-hacked/"
+      ]
+    },
+    {
+      "rule_id": "WPSD-SCAN-001",
+      "title": "Scan coverage complete",
+      "category": "scan",
+      "severity": "INFO",
+      "status": "PASS",
+      "basis": "observed",
+      "locations": [],
+      "evidence": [
+        "30 entries indexed under /var/www/example.com"
+      ],
+      "explanation": "How much of the installation the scanner could inspect. Limits, unreadable paths and symlinks that point outside the scan root reduce coverage.",
+      "remediation": "",
+      "references": []
+    }
+  ]
+}

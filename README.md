@@ -24,10 +24,10 @@ Requires Python 3.10 or newer.
 
 ```bash
 # Recommended: isolated install of the CLI
-pipx install git+https://github.com/jahau/wp-security-doctor.git@v0.3.0
+pipx install git+https://github.com/jahau/wp-security-doctor.git@v0.4.0
 
 # Or with pip
-pip install git+https://github.com/jahau/wp-security-doctor.git@v0.3.0
+pip install git+https://github.com/jahau/wp-security-doctor.git@v0.4.0
 
 # Or straight from a checkout, no install needed
 git clone https://github.com/jahau/wp-security-doctor.git
@@ -228,7 +228,7 @@ wp-security-doctor compare /srv/reports/2026-11-01.json /srv/reports/2026-12-01.
 ```
 
 ```text
-WP Security Doctor 0.3.0 - snapshot comparison (reads two saved reports)
+WP Security Doctor 0.4.0 - snapshot comparison (reads two saved reports)
 Base     base-report.json (wp-security-doctor 0.3.0, WordPress 6.6.2, checks: core,config,files,plugins)
 Head     head-report.json (wp-security-doctor 0.3.0, WordPress 6.6.2, checks: core,config,files,plugins)
 Compared config, core, files, plugins

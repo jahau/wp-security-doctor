@@ -1,4 +1,4 @@
-WP Security Doctor 0.3.0 - snapshot comparison (reads two saved reports)
+WP Security Doctor 0.4.0 - snapshot comparison (reads two saved reports)
 Base     base-report.json (wp-security-doctor 0.3.0, WordPress 6.6.2, checks: core,config,files,plugins)
 Head     head-report.json (wp-security-doctor 0.3.0, WordPress 6.6.2, checks: core,config,files,plugins)
 Compared config, core, files, plugins

@@ -1,0 +1,41 @@
+WP Security Doctor 0.3.0 - snapshot comparison (reads two saved reports)
+Base     base-report.json (wp-security-doctor 0.3.0, WordPress 6.6.2, checks: core,config,files,plugins)
+Head     head-report.json (wp-security-doctor 0.3.0, WordPress 6.6.2, checks: core,config,files,plugins)
+Compared config, core, files, plugins
+
+NEW        HIGH     WPSD-CORE-002  Core files differ from official checksums
+    Now         FAIL HIGH (verified)
+    Location    wp-includes/functions.php
+
+NEW        HIGH     WPSD-FILES-003  Code patterns associated with web shells or obfuscation
+    Now         WARN HIGH (heuristic)
+    Location    wp-content/uploads/2024/06/thumb.php:1 (eval of decoded/obfuscated data)
+
+NEW        HIGH     WPSD-FILES-005  Backup copies of wp-config.php
+    Now         WARN HIGH (observed)
+    Location    wp-config.php.bak
+
+CHANGED    HIGH     WPSD-FILES-001  PHP files in the uploads directory
+    Was         WARN HIGH (heuristic)
+    Now         WARN HIGH (heuristic)
+    Added       wp-content/uploads/2024/06/thumb.php
+    Removed     wp-content/uploads/2024/05/old-cache.php
+
+RESOLVED   MEDIUM   WPSD-CONFIG-002  WP_DEBUG is enabled
+    Was         WARN MEDIUM (observed)
+    Now         PASS
+
+RESOLVED   MEDIUM   WPSD-CONFIG-003  Errors are displayed to visitors (WP_DEBUG_DISPLAY)
+    Was         FAIL MEDIUM (observed)
+    Now         PASS
+
+RESOLVED   MEDIUM   WPSD-CONFIG-006  Built-in theme/plugin file editor is enabled
+    Was         WARN MEDIUM (observed)
+    Now         PASS
+
+RESOLVED   LOW      WPSD-CONFIG-007  FORCE_SSL_ADMIN is not enabled
+    Was         WARN LOW (observed)
+    Now         PASS
+
+Summary  NEW 3  CHANGED 1  RESOLVED 4  UNCHANGED 18
+Open     base 5  head 4  (FAIL/WARN findings in compared categories)

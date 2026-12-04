@@ -48,6 +48,17 @@ jobs:
           wp-security-doctor --version
           wp-security-doctor rules > /dev/null
           python wp_doctor.py --help > /dev/null
+      - name: Compare smoke test (installed entry point, example reports)
+        shell: bash
+        run: |
+          ex=docs/examples/snapshot-comparison
+          wp-security-doctor compare "$ex/base-report.json" "$ex/head-report.json" > /dev/null
+          wp-security-doctor compare "$ex/base-report.json" "$ex/head-report.json" --format json > /dev/null
+          set +e
+          wp-security-doctor compare "$ex/base-report.json" "$ex/head-report.json" --fail-on high > /dev/null
+          code=$?
+          set -e
+          test "$code" -eq 1
       - name: SARIF smoke test (schema validation of a synthetic scan)
         shell: bash
         run: |

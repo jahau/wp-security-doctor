@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up database password in the tests"
+regexes = [
+  '''^Synthetic-Db-Pass-7Q2x$''',
+]

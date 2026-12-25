@@ -134,5 +134,5 @@ offline by default.
 
 [0.4.0]: https://github.com/jahau/wp-security-doctor/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/jahau/wp-security-doctor/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/jahau/wp-security-doctor/compare/6e7d9f2...v0.2.0
-[0.1.0]: https://github.com/jahau/wp-security-doctor/commit/6e7d9f2
+[0.2.0]: https://github.com/jahau/wp-security-doctor/compare/81007d6...v0.2.0
+[0.1.0]: https://github.com/jahau/wp-security-doctor/commit/81007d6

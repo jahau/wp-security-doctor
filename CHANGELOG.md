@@ -6,8 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.5.0] - 2026-12-30
 
-Adds a standalone HTML report for reading, printing and sharing the results. The text, JSON and SARIF
-output, both JSON schemas (`schema_version: 1`) and the exit codes are the same as in 0.4.0.
+Adds a standalone HTML report for reading, printing and sharing the results. Except for the fix below,
+the text, JSON and SARIF output, both JSON schemas (`schema_version: 1`) and the exit codes are the
+same as in 0.4.0.
 
 ### Added
 
@@ -31,6 +32,12 @@ output, both JSON schemas (`schema_version: 1`) and the exit codes are the same 
   filter script.
 - Absolute paths, credentials in URLs and `password=`-style values are removed, as in `compare`.
   Relative file names, plugin names and versions remain: read a report before sharing it.
+
+### Fixed
+
+- `scan` stopped with a `UnicodeEncodeError` when a reported file name was not valid UTF-8: always
+  with `--format sarif`, and with `--output` in the text and JSON formats. Such bytes are now shown
+  as `\xNN`, for example `photo\xff.php`, and SARIF file locations contain the byte as `%FF`.
 
 ## [0.4.0] - 2026-12-04
 

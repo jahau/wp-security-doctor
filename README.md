@@ -44,6 +44,7 @@ you should not run it as root unless reading the files requires that.
 wp-security-doctor scan /path/to/wordpress                       # all checks, terminal output
 wp-security-doctor scan /path/to/wordpress --format json         # machine-readable report
 wp-security-doctor scan /path/to/wordpress --format sarif -o /tmp/wpsd.sarif  # GitHub code scanning
+wp-security-doctor scan /path/to/wordpress --format html -o /tmp/report.html  # standalone page to read, print or share
 wp-security-doctor scan /path/to/wordpress --checks core,files,config
 wp-security-doctor scan /path/to/wordpress --offline             # guarantee: no network at all
 wp-security-doctor scan /path/to/wordpress -o /tmp/report.json --format json
@@ -56,7 +57,7 @@ python -m wp_security_doctor scan /path/to/wordpress
 
 | Option | Meaning |
 | --- | --- |
-| `--format text\|json\|sarif` | Output format (default `text`). `sarif` is SARIF 2.1.0 for GitHub code scanning, see [docs/github-code-scanning.md](docs/github-code-scanning.md). |
+| `--format text\|json\|sarif\|html` | Output format (default `text`). `sarif` is SARIF 2.1.0 for GitHub code scanning, see [docs/github-code-scanning.md](docs/github-code-scanning.md). `html` is a [standalone page](#html-report). |
 | `--sarif-path-prefix DIR` | With `--format sarif`: repository-relative directory of the scanned path, prepended to file locations. |
 | `--checks LIST` | Comma-separated subset of `core,config,files,permissions,plugins`. |
 | `--offline` | Explicitly forbid network access. This is already the default; combining it with `--fetch-checksums` or `--wp-cli` is an error. |
@@ -213,6 +214,36 @@ secrets. See [docs/github-code-scanning.md](docs/github-code-scanning.md) for th
 and [an example workflow](docs/examples/wp-security-doctor-code-scanning.yml) that uploads the
 results with `github/codeql-action/upload-sarif`.
 
+### HTML report
+
+`--format html` writes one self-contained page for reviewing the results, printing them or sending them
+to someone who does not use the command line. It works for both `scan` and `compare`:
+
+```bash
+wp-security-doctor scan /var/www/site --format html -o /srv/reports/audit.html
+wp-security-doctor compare before.json after.json --format html -o /srv/reports/changes.html
+```
+
+![HTML report of a scan: scan details, counts by status, filters and the first finding](docs/images/html-scan-report.png)
+
+- Each finding shows its status, severity, rule ID, evidence, remediation and links to the official
+  documentation. UNKNOWN and SKIPPED checks have their own section, apart from the passed checks.
+- Filter by status and severity, and in a comparison also by the kind of change. A printout contains
+  the findings that are shown, and says so when a filter is on. Without JavaScript, everything is shown.
+- The page loads nothing: no external scripts, fonts, images or tracking. A Content-Security-Policy
+  in the page blocks everything except its own style and filter script.
+- The scan time is shown in UTC. The JSON format does not record it, so a comparison shows only when
+  the comparison was made.
+
+![HTML comparison of two scans, grouped into new, changed, resolved and unchanged findings](docs/images/html-comparison-report.png)
+
+**Before you share a report:** absolute paths, the scan root, database passwords, keys and salts, and
+credentials in URLs are left out. The report still lists relative file names, plugin names, versions and
+the weaknesses that were found, and a file name can itself reveal something. Read the report first, send
+it only to people who should know about these weaknesses, and do not leave it in the web root.
+
+Example files: [docs/examples/html-report](docs/examples/html-report).
+
 ### Comparing two scans
 
 `compare` reads two reports saved with `--format json` and shows what changed between them, for
@@ -276,7 +307,7 @@ or WARN.
 
 | Option | Meaning |
 | --- | --- |
-| `--format text\|json` | Output format (default `text`). JSON has `schema_version: 1` and lists every compared finding with its class. |
+| `--format text\|json\|html` | Output format (default `text`). JSON has `schema_version: 1` and lists every compared finding with its class. `html` is a [standalone page](#html-report). |
 | `--fail-on LEVEL` | Exit with 1 if a new or worsened FAIL/WARN finding has at least this severity (default `never`). Worsened means: it became open, its severity rose, WARN became FAIL, or it gained locations. |
 | `--output FILE` | Write the comparison to a file (never over one of the two reports). |
 | `--color auto\|always\|never` | Terminal colors (also respects `NO_COLOR`). |
@@ -394,6 +425,9 @@ often updated independently of core.
   anywhere they appear in a report, including in file names.
 - **Shareable SARIF.** The SARIF report also leaves out absolute paths (the scan root, its
   parent and any absolute path in evidence), the command line and timestamps.
+- **Shareable HTML.** The HTML report leaves out absolute paths and credentials in the same way, escapes
+  every value taken from the site and loads nothing from the network. It does contain the scan time and
+  relative file names, see [HTML report](#html-report).
 - **Bounded traversal.** Directory symlinks are never followed. File symlinks are read only if
   they resolve inside the scan root. `.git`, `.svn`, `.hg` and `node_modules` are not descended
   into. Entry count, depth and bytes read per file are capped, and anything skipped is reported

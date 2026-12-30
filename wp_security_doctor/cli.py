@@ -55,7 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("scan", help="audit a WordPress installation (read-only)")
     s.add_argument("path", type=Path, help="WordPress directory (or a directory containing it)")
-    s.add_argument("--format", choices=("text", "json", "sarif"), default="text")
+    s.add_argument("--format", choices=("text", "json", "sarif", "html"), default="text")
     s.add_argument(
         "--sarif-path-prefix",
         metavar="DIR",
@@ -119,7 +119,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     c.add_argument("base", type=Path, help="earlier report (scan --format json)")
     c.add_argument("head", type=Path, help="later report (scan --format json)")
-    c.add_argument("--format", choices=("text", "json"), default="text")
+    c.add_argument("--format", choices=("text", "json", "html"), default="text")
     c.add_argument("--output", "-o", type=Path, help="write the comparison to a file")
     c.add_argument(
         "--fail-on",
@@ -207,6 +207,10 @@ def _scan(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         from .sarif import render_sarif
 
         text = render_sarif(report, all_rules(), args.sarif_path_prefix)
+    elif args.format == "html":
+        from .html_report import render_html
+
+        text = render_html(report, all_rules())
     else:
         stream = sys.stdout if args.output is None else None
         text = render_text(report, color=use_color(stream, args.color), verbose=args.verbose)
@@ -237,6 +241,12 @@ def _compare(args: argparse.Namespace) -> int:
         return 2
     if args.format == "json":
         text = render_comparison_json(comparison)
+    elif args.format == "html":
+        from datetime import datetime, timezone
+
+        from .html_report import render_comparison_html
+
+        text = render_comparison_html(comparison, all_rules(), datetime.now(timezone.utc))
     else:
         stream = sys.stdout if args.output is None else None
         text = render_comparison_text(comparison, color=use_color(stream, args.color))

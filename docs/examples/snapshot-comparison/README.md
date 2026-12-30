@@ -16,7 +16,9 @@ Both were written by `wp-security-doctor scan --checks core,config,files,plugins
 ```bash
 wp-security-doctor compare base-report.json head-report.json                 # comparison.txt
 wp-security-doctor compare base-report.json head-report.json --format json   # comparison.json
+wp-security-doctor compare base-report.json head-report.json --format html   # comparison.html
 ```
 
 The test suite regenerates [comparison.txt](comparison.txt) and [comparison.json](comparison.json)
-and fails if they differ (`UPDATE_EXAMPLES=1 pytest tests/test_compare.py` updates them).
+and fails if they differ (`UPDATE_EXAMPLES=1 pytest tests/test_compare.py` updates them). The same applies to
+[comparison.html](comparison.html), with `tests/test_html.py`.

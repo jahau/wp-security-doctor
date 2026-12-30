@@ -5,6 +5,7 @@ from __future__ import annotations
 import platform
 import re
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +49,7 @@ class ScanReport:
     options: ScanOptions
     findings: list[Finding]
     network_used: list[str] = field(default_factory=list)
+    scanned_at: datetime | None = None  # shown in the HTML report only; JSON and SARIF stay deterministic
 
     def counts(self) -> dict[str, int]:
         out = {s.value: 0 for s in Status}
@@ -87,6 +89,7 @@ class ScanReport:
 
 
 def scan(target: Path, options: ScanOptions) -> ScanReport:
+    started = datetime.now(timezone.utc)
     installation = detect(target)
     ctx = ScanContext(installation=installation, options=options)
     _ = ctx.config  # parse early so secrets are known for redaction even if "config" is not selected
@@ -111,7 +114,7 @@ def scan(target: Path, options: ScanOptions) -> ScanReport:
         network.append("api.wordpress.org core checksums")
     if options.wp_cli and not options.offline:
         network.append("WP-CLI checksum downloads")
-    return ScanReport(installation, options, [redact(f, ctx.secrets) for f in findings], network)
+    return ScanReport(installation, options, [redact(f, ctx.secrets) for f in findings], network, started)
 
 
 def _coverage(ctx: ScanContext) -> Finding:

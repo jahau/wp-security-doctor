@@ -4,6 +4,34 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Adds a standalone HTML report for reading, printing and sharing the results. The text, JSON and SARIF
+output, both JSON schemas (`schema_version: 1`) and the exit codes are the same as in 0.4.0.
+
+### Added
+
+- `scan --format html` writes one self-contained page with the scan time, rule IDs, severity, status,
+  evidence, remediation and links to the official documentation.
+  - UNKNOWN and SKIPPED checks are listed apart from passed checks, and their titles say that the
+    check could not decide or did not run.
+  - Findings can be filtered by status and severity. Without JavaScript every finding is shown.
+  - Works with a keyboard and in dark mode, and has a print layout. A filtered printout says that it
+    is filtered.
+- `compare --format html` shows a comparison in the same way, grouped into new, changed, resolved and
+  unchanged findings, with remediation for the findings that are open now.
+- [Example HTML report](docs/examples/html-report) and
+  [example HTML comparison](docs/examples/snapshot-comparison), checked by the test suite.
+
+### Security
+
+- Every value from the site or from a report file is escaped in the HTML, and control characters and
+  bidirectional overrides are made visible. Only HTTPS links to wordpress.org are clickable.
+- The page has no external resources, and its Content-Security-Policy allows only its own style and
+  filter script.
+- Absolute paths, credentials in URLs and `password=`-style values are removed, as in `compare`.
+  Relative file names, plugin names and versions remain: read a report before sharing it.
+
 ## [0.4.0] - 2026-12-04
 
 Adds `compare` for comparing two saved scans. Scanning is unchanged: `scan` output, the JSON
@@ -132,6 +160,7 @@ offline by default.
 - Initial prototype: `python wp_doctor.py <path>`, with basic `WP_DEBUG`/`DISALLOW_FILE_EDIT`
   checks, PHP files in uploads, and world-writable directories.
 
+[Unreleased]: https://github.com/jahau/wp-security-doctor/compare/v0.4.0...HEAD
 [0.4.0]: https://github.com/jahau/wp-security-doctor/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/jahau/wp-security-doctor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jahau/wp-security-doctor/compare/81007d6...v0.2.0

@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-30
 
 Adds a standalone HTML report for reading, printing and sharing the results. The text, JSON and SARIF
 output, both JSON schemas (`schema_version: 1`) and the exit codes are the same as in 0.4.0.
@@ -160,7 +160,7 @@ offline by default.
 - Initial prototype: `python wp_doctor.py <path>`, with basic `WP_DEBUG`/`DISALLOW_FILE_EDIT`
   checks, PHP files in uploads, and world-writable directories.
 
-[Unreleased]: https://github.com/jahau/wp-security-doctor/compare/v0.4.0...HEAD
+[0.5.0]: https://github.com/jahau/wp-security-doctor/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/jahau/wp-security-doctor/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/jahau/wp-security-doctor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/jahau/wp-security-doctor/compare/81007d6...v0.2.0

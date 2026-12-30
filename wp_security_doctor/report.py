@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import textwrap
 from collections.abc import Callable
@@ -10,6 +9,7 @@ from collections.abc import Callable
 from . import __version__
 from .models import Finding, Status
 from .scanner import DISCLAIMER, ScanReport
+from .undecodable import dump_json, escape_undecodable
 
 _COLORS = {
     Status.FAIL: "\033[1;31m",
@@ -34,7 +34,7 @@ def use_color(stream: object, mode: str) -> bool:
 
 
 def render_json(report: ScanReport) -> str:
-    return json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n"
+    return dump_json(report.to_dict())
 
 
 def render_text(report: ScanReport, color: bool = False, verbose: bool = False) -> str:
@@ -73,7 +73,7 @@ def render_text(report: ScanReport, color: bool = False, verbose: bool = False) 
     lines.append("")
     lines += textwrap.wrap("Note: " + DISCLAIMER, WIDTH)
     lines.append("No files were modified.")
-    return "\n".join(lines) + "\n"
+    return escape_undecodable("\n".join(lines)) + "\n"
 
 
 Colorize = Callable[[str, str], str]

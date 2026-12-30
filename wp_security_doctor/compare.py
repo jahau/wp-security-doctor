@@ -46,6 +46,7 @@ from typing import Any, TypeVar
 from . import __version__
 from .models import Basis, Finding, Severity, Status
 from .sarif import _ABS_POSIX_RE, _ABS_WINDOWS_RE
+from .undecodable import dump_json, escape_undecodable
 
 REPORT_SCHEMA_VERSION = 1
 COMPARISON_SCHEMA_VERSION = 1
@@ -509,7 +510,7 @@ def compare_files(base_path: Path, head_path: Path) -> Comparison:
 
 
 def render_comparison_json(comparison: Comparison) -> str:
-    return json.dumps(comparison.to_dict(), indent=2, ensure_ascii=False) + "\n"
+    return dump_json(comparison.to_dict())
 
 
 _COLORS = {
@@ -525,6 +526,7 @@ MAX_LOCATIONS_SHOWN = 10
 
 def terminal_safe(text: str) -> str:
     """Escape control and other non-printable characters (including bidi overrides)."""
+    text = escape_undecodable(text)
     if text.isprintable():
         return text
     out = []

@@ -24,7 +24,6 @@ component. Output is deterministic for the same input.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import posixpath
 import re
@@ -35,6 +34,7 @@ from urllib.parse import quote
 from . import __version__
 from .models import Finding, Rule, Severity, Status
 from .scanner import DISCLAIMER, ScanReport
+from .undecodable import dump_json, path_bytes
 
 SARIF_VERSION = "2.1.0"
 SARIF_SCHEMA = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json"
@@ -221,7 +221,7 @@ def _limit(text: str, limit: int = DESCRIPTION_LIMIT) -> str:
 
 def _fingerprint(rule_id: str, uri: str | None, line: int | None, detail: str | None) -> str:
     raw = "\0".join((rule_id, uri or "", str(line or ""), detail or ""))
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+    return hashlib.sha256(path_bytes(raw)).hexdigest()[:32]
 
 
 def build_sarif(report: ScanReport, rules: list[Rule], path_prefix: str | None = None) -> dict[str, Any]:
@@ -355,7 +355,7 @@ def _result(
         result["locations"] = [
             {
                 "physicalLocation": {
-                    "artifactLocation": {"uri": quote(uri, safe="/"), "uriBaseId": SRCROOT},
+                    "artifactLocation": {"uri": quote(path_bytes(uri), safe="/"), "uriBaseId": SRCROOT},
                     # GitHub requires a region; 1 marks a file-level finding.
                     "region": {"startLine": line or 1},
                 }
@@ -384,4 +384,4 @@ def _notification(f: Finding, rule_index: int, scrub: _Scrubber) -> dict[str, An
 
 
 def render_sarif(report: ScanReport, rules: list[Rule], path_prefix: str | None = None) -> str:
-    return json.dumps(build_sarif(report, rules, path_prefix), indent=2, ensure_ascii=False) + "\n"
+    return dump_json(build_sarif(report, rules, path_prefix))

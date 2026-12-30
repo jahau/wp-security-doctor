@@ -75,6 +75,7 @@ jobs:
           ex=docs/examples/snapshot-comparison
           wp-security-doctor compare "$ex/base-report.json" "$ex/head-report.json" > /dev/null
           wp-security-doctor compare "$ex/base-report.json" "$ex/head-report.json" --format json > /dev/null
+          wp-security-doctor compare "$ex/base-report.json" "$ex/head-report.json" --format html > /dev/null
           set +e
           wp-security-doctor compare "$ex/base-report.json" "$ex/head-report.json" --fail-on high > /dev/null
           code=$?

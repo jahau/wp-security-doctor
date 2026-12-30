@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-4HqKvZxgGU07LJu5dKTP9huGwh6+7PMaFwEwlzYPu6g='; script-src 'sha256-aryud7rBzUtiEbw2EI64CITEMjVdrqQs9Ay5KR0orjA='; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>WordPress security audit</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f5f6f8; --card: #ffffff; --text: #1d2329; --muted: #505a64; --line: #cdd3da; --link: #0b57a4;
+  --fail: #a3201a; --fail-bg: #fdeceb; --warn: #704700; --warn-bg: #fff2d3; --unknown: #55368f; --unknown-bg: #f0eafb;
+  --skipped: #46505a; --skipped-bg: #e9edf1; --pass: #1b6131; --pass-bg: #e4f4e8;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181c; --card: #1e2429; --text: #e6eaee; --muted: #a9b4bf; --line: #3b454f; --link: #8cc2ff;
+    --fail: #ffb4ae; --fail-bg: #4a1d1a; --warn: #ffd68a; --warn-bg: #463206; --unknown: #d3c0ff; --unknown-bg: #352657;
+    --skipped: #cbd4dc; --skipped-bg: #323b44; --pass: #a5e0b5; --pass-bg: #173d23;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+header, main, footer { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
+header { padding-top: 1.5rem; }
+footer { padding-bottom: 2rem; color: var(--muted); }
+h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .5rem; }
+h2 { font-size: 1.25rem; margin: 2rem 0 .25rem; }
+h3 { font-size: 1.05rem; line-height: 1.35; margin: .4rem 0 .6rem; }
+h1, h3, dd, li, p { overflow-wrap: anywhere; }
+p { margin: .5rem 0; }
+a { color: var(--link); }
+a:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: 1rem; top: .5rem; background: var(--card); padding: .5rem; }
+.muted { color: var(--muted); }
+dl { display: grid; grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr); gap: .3rem 1rem; margin: .5rem 0; }
+dt { color: var(--muted); }
+dd { margin: 0; }
+dd ul { margin: 0; padding: 0; list-style: none; }
+code { font: .9em/1.45 ui-monospace, Consolas, monospace; }
+.counts { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: 1rem 0; list-style: none; }
+.controls, .finding, .note { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; }
+.controls { padding: .5rem 1rem 1rem; margin: 1.5rem 0 0; }
+.controls fieldset { border: 0; padding: 0; margin: .5rem 0; }
+.controls legend { padding: 0; font-weight: 600; }
+.controls label { display: inline-block; padding: .25rem 0; margin-right: 1rem; }
+.controls button { font: inherit; padding: .25rem .75rem; }
+.note { padding: .5rem 1rem; margin: 1rem 0; }
+.finding { padding: .75rem 1rem; margin: .75rem 0; border-left-width: .4rem; }
+.tag { display: inline-block; border: 1px solid; border-radius: .25rem; padding: 0 .5rem; font-size: .85rem;
+  font-weight: 700; }
+.rule { margin-left: .5rem; }
+.fail, .new { color: var(--fail); background: var(--fail-bg); }
+.warn, .changed { color: var(--warn); background: var(--warn-bg); }
+.unknown { color: var(--unknown); background: var(--unknown-bg); }
+.skipped, .unchanged { color: var(--skipped); background: var(--skipped-bg); }
+.pass, .resolved { color: var(--pass); background: var(--pass-bg); }
+.edge-fail, .edge-new { border-left-color: var(--fail); }
+.edge-warn, .edge-changed { border-left-color: var(--warn); }
+.edge-unknown { border-left-color: var(--unknown); border-left-style: dashed; }
+.edge-skipped { border-left-color: var(--skipped); border-left-style: dotted; }
+.edge-pass, .edge-resolved { border-left-color: var(--pass); }
+[hidden] { display: none !important; }
+@media (max-width: 34rem) { dl { grid-template-columns: 1fr; gap: 0; } dd { margin-bottom: .5rem; } }
+@page { margin: 15mm; }
+@media print {
+  :root { color-scheme: light; --bg: #ffffff; font-size: 9pt; }
+  header, main, footer { max-width: none; padding: 0; }
+  .controls, .skip { display: none; }
+  h2, h3 { break-after: avoid; }
+  .finding, .note { break-inside: avoid; }
+  a { color: inherit; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#findings">Skip to findings</a>
+<header>
+<h1>WordPress security audit</h1>
+<dl>
+<dt>Scanned</dt><dd><time datetime="2026-12-30T09:15:00Z">2026-12-30 09:15:00 UTC</time></dd>
+<dt>WordPress</dt><dd>6.6.2, parent-config layout</dd>
+<dt>Core</dt><dd><code>.</code></dd>
+<dt>Configuration</dt><dd><code>&lt;scan-root-parent&gt;/wp-config.php</code> (parent directory)</dd>
+<dt>Content</dt><dd><code>wp-content</code></dd>
+<dt>Checks</dt><dd>core, config, files</dd>
+<dt>Network</dt><dd>not used</dd>
+<dt>Highest severity</dt><dd>HIGH (FAIL and WARN findings)</dd>
+<dt>Tool</dt><dd>WP Security Doctor 0.4.0</dd>
+</dl>
+<ul class="counts" aria-label="Findings by status"><li><span class="tag fail">FAIL</span> 1</li><li><span class="tag warn">WARN</span> 6</li><li><span class="tag unknown">UNKNOWN</span> 3</li><li><span class="tag skipped">SKIPPED</span> 3</li><li><span class="tag pass">PASS</span> 11</li></ul>
+</header>
+<main id="findings">
+<section class="controls" id="filters" aria-label="Filter findings" hidden>
+<fieldset><legend>Status</legend><label><input type="checkbox" name="status" value="FAIL" checked autocomplete="off"> FAIL (1)</label><label><input type="checkbox" name="status" value="WARN" checked autocomplete="off"> WARN (6)</label><label><input type="checkbox" name="status" value="UNKNOWN" checked autocomplete="off"> UNKNOWN (3)</label><label><input type="checkbox" name="status" value="SKIPPED" checked autocomplete="off"> SKIPPED (3)</label><label><input type="checkbox" name="status" value="PASS" checked autocomplete="off"> PASS (11)</label></fieldset>
+<fieldset><legend>Severity</legend><label><input type="checkbox" name="severity" value="HIGH" checked autocomplete="off"> HIGH (5)</label><label><input type="checkbox" name="severity" value="MEDIUM" checked autocomplete="off"> MEDIUM (1)</label><label><input type="checkbox" name="severity" value="LOW" checked autocomplete="off"> LOW (1)</label><label><input type="checkbox" name="severity" value="INFO" checked autocomplete="off"> INFO (17)</label></fieldset>
+<button type="button" id="reset">Show all</button>
+</section>
+<p id="shown" role="status"></p>
+<section class="group">
+<h2>Open findings (<span class="count">7</span>)</h2>
+<p class="muted">FAIL is a confirmed problem. WARN needs a person to review it.</p>
+<article class="finding edge-fail" data-status="FAIL" data-severity="HIGH">
+<div><span class="tag fail">FAIL</span> HIGH<code class="rule">WPSD-CONFIG-008</code></div>
+<h3>Authentication keys/salts are missing or weak</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>placeholder, empty or shorter than 32 characters: NONCE_SALT</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>The eight keys/salts sign login cookies and nonces. Missing, placeholder or short values make cookies easier to forge.</dd>
+<dt>How to fix</dt><dd>Generate fresh values from the official generator and replace all eight definitions. This logs out every user, which is intended.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://api.wordpress.org/secret-key/1.1/salt/" rel="noopener noreferrer">https://api.wordpress.org/secret-key/1.1/salt/</a></li><li><a href="https://developer.wordpress.org/apis/wp-config-php/" rel="noopener noreferrer">https://developer.wordpress.org/apis/wp-config-php/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-warn" data-status="WARN" data-severity="HIGH">
+<div><span class="tag warn">WARN</span> HIGH<code class="rule">WPSD-FILES-001</code></div>
+<h3>PHP files in the uploads directory</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>wp-content/uploads/2024/05/shell me.php</code></li><li><code>wp-content/uploads/[REDACTED].php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>2 PHP-like file(s) under wp-content/uploads</li></ul></dd>
+<dt>Basis</dt><dd>heuristic</dd>
+<dt>Why it matters</dt><dd>wp-content/uploads should only hold media and documents. Executable PHP there is a common sign of a web shell or a vulnerable upload handler, although a few plugins store PHP stubs or cache files there legitimately.</dd>
+<dt>How to fix</dt><dd>Inspect each file. If it is not created by a plugin you trust, take the site offline, preserve a copy for analysis and follow the hacked-site FAQ. Prevent PHP execution in uploads at the web-server level.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/security/hardening/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/security/hardening/</a></li><li><a href="https://wordpress.org/documentation/article/faq-my-site-was-hacked/" rel="noopener noreferrer">https://wordpress.org/documentation/article/faq-my-site-was-hacked/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-warn" data-status="WARN" data-severity="HIGH">
+<div><span class="tag warn">WARN</span> HIGH<code class="rule">WPSD-FILES-003</code></div>
+<h3>Code patterns associated with web shells or obfuscation</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>wp-content/uploads/2024/05/shell me.php:1 (eval of decoded/obfuscated data)</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>15 PHP-like file(s) scanned (first 2048 KiB of each)</li><li>1 pattern match(es)</li></ul></dd>
+<dt>Basis</dt><dd>heuristic</dd>
+<dt>Why it matters</dt><dd>These patterns (eval of decoded data, execution of request parameters, known web-shell markers, very long encoded blobs) are typical of malware, but some legitimate plugins, licensing code and libraries use them too.</dd>
+<dt>How to fix</dt><dd>Review the reported lines. Compare plugin/theme files with a fresh copy from the vendor. If the code is malicious, treat the whole site as compromised.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://wordpress.org/documentation/article/faq-my-site-was-hacked/" rel="noopener noreferrer">https://wordpress.org/documentation/article/faq-my-site-was-hacked/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-warn" data-status="WARN" data-severity="HIGH">
+<div><span class="tag warn">WARN</span> HIGH<code class="rule">WPSD-FILES-005</code></div>
+<h3>Backup copies of wp-config.php</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>wp-config.php.bak</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>1 file(s) found; whether they are downloadable depends on the web-server configuration</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>Copies such as wp-config.php.bak or wp-config.php~ are not executed by PHP, so a web server may serve them as plain text, exposing database credentials and salts.</dd>
+<dt>How to fix</dt><dd>Delete the copies from the web root (keep backups elsewhere) and rotate the database password and salts if the files may have been downloaded.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/security/hardening/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/security/hardening/</a></li><li><a href="https://developer.wordpress.org/advanced-administration/security/backup/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/security/backup/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-warn" data-status="WARN" data-severity="HIGH">
+<div><span class="tag warn">WARN</span> HIGH<code class="rule">WPSD-FILES-006</code></div>
+<h3>Database dumps or archives inside the web root</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>backup.sql</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>1 file(s) found; whether they are downloadable depends on the web-server configuration</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>SQL dumps and site archives in a web-accessible directory can be downloaded by anyone who guesses the name and usually contain password hashes and secrets.</dd>
+<dt>How to fix</dt><dd>Move backups outside the web root or to off-site storage.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/security/backup/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/security/backup/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-warn" data-status="WARN" data-severity="MEDIUM">
+<div><span class="tag warn">WARN</span> MEDIUM<code class="rule">WPSD-CONFIG-006</code></div>
+<h3>Built-in theme/plugin file editor is enabled</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>DISALLOW_FILE_EDIT is not defined</li><li>DISALLOW_FILE_MODS is not defined</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>Without DISALLOW_FILE_EDIT, any administrator account (including a compromised one) can edit PHP code from the dashboard, turning an account takeover into code execution.</dd>
+<dt>How to fix</dt><dd>Add define( &#x27;DISALLOW_FILE_EDIT&#x27;, true ); to wp-config.php. DISALLOW_FILE_MODS = true also disables the editor but additionally blocks plugin/theme installs and updates.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/security/hardening/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/security/hardening/</a></li><li><a href="https://developer.wordpress.org/apis/wp-config-php/" rel="noopener noreferrer">https://developer.wordpress.org/apis/wp-config-php/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-warn" data-status="WARN" data-severity="LOW">
+<div><span class="tag warn">WARN</span> LOW<code class="rule">WPSD-CONFIG-007</code></div>
+<h3>FORCE_SSL_ADMIN is not enabled</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>FORCE_SSL_ADMIN is not defined</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>FORCE_SSL_ADMIN makes WordPress require HTTPS for logins and the dashboard. HTTPS may also be enforced by the web server or a proxy, which this offline audit cannot see.</dd>
+<dt>How to fix</dt><dd>If the site is served over HTTPS, add define( &#x27;FORCE_SSL_ADMIN&#x27;, true ); or verify that the web server redirects all admin traffic to HTTPS.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/security/https/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/security/https/</a></li><li><a href="https://developer.wordpress.org/apis/wp-config-php/" rel="noopener noreferrer">https://developer.wordpress.org/apis/wp-config-php/</a></li></ul></dd>
+</dl>
+</article>
+</section>
+<section class="group">
+<h2>No result (<span class="count">6</span>)</h2>
+<p class="muted">These checks did not pass. UNKNOWN means the check ran but could not decide. SKIPPED means it did not run.</p>
+<article class="finding edge-unknown" data-status="UNKNOWN" data-severity="INFO">
+<div><span class="tag unknown">UNKNOWN</span> INFO<code class="rule">WPSD-CONFIG-002</code></div>
+<h3>Could not decide: WP_DEBUG is enabled</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>WP_DEBUG is set from a runtime expression (line 16)</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>The value is computed at runtime or defined in more than one place, so it cannot be determined without executing PHP. WP_DEBUG turns on verbose PHP notices and debugging behaviour. On a production site it can reveal file paths, plugin internals and query details to visitors or logs.</dd>
+<dt>How to fix</dt><dd>Set define( &#x27;WP_DEBUG&#x27;, false ); on production sites. Use a separate staging site for debugging.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/</a></li><li><a href="https://developer.wordpress.org/advanced-administration/security/hardening/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/security/hardening/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-unknown" data-status="UNKNOWN" data-severity="INFO">
+<div><span class="tag unknown">UNKNOWN</span> INFO<code class="rule">WPSD-CONFIG-003</code></div>
+<h3>Could not decide: Errors are displayed to visitors (WP_DEBUG_DISPLAY)</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>WP_DEBUG is set from a runtime expression (line 16)</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>The value is computed at runtime or defined in more than one place, so it cannot be determined without executing PHP. When WP_DEBUG is true, WP_DEBUG_DISPLAY defaults to true, which prints PHP errors into page output. Error messages commonly disclose absolute paths and code details.</dd>
+<dt>How to fix</dt><dd>Set define( &#x27;WP_DEBUG_DISPLAY&#x27;, false ); (and keep WP_DEBUG false in production).</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-unknown" data-status="UNKNOWN" data-severity="INFO">
+<div><span class="tag unknown">UNKNOWN</span> INFO<code class="rule">WPSD-CONFIG-004</code></div>
+<h3>Could not decide: Debug log written to a web-accessible default location</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>WP_DEBUG is set from a runtime expression (line 16)</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>The value is computed at runtime or defined in more than one place, so it cannot be determined without executing PHP. WP_DEBUG_LOG = true writes wp-content/debug.log, which most web servers serve to anyone who requests it unless access is explicitly denied.</dd>
+<dt>How to fix</dt><dd>Disable WP_DEBUG_LOG in production, or set it to an absolute path outside the web root, e.g. define( &#x27;WP_DEBUG_LOG&#x27;, &#x27;/var/log/wordpress/debug.log&#x27; );</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-skipped" data-status="SKIPPED" data-severity="INFO">
+<div><span class="tag skipped">SKIPPED</span> INFO<code class="rule">WPSD-CORE-002</code></div>
+<h3>Not checked: Core files differ from official checksums</h3>
+<dl>
+<dt>Evidence</dt><dd><ul><li>no checksum source (offline mode)</li></ul></dd>
+<dt>Basis</dt><dd>none</dd>
+<dt>Why it matters</dt><dd>These core files do not match the official WordPress.org checksums for the declared version and locale. Core files should never be edited; a mismatch is a confirmed modification (malicious or not).</dd>
+<dt>How to fix</dt><dd>Pass --core-checksums FILE (offline; JSON from https://api.wordpress.org/core/checksums/1.0/?version=X&amp;locale=Y), --fetch-checksums (network) or --wp-cli (network).</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/cli/commands/core/verify-checksums/" rel="noopener noreferrer">https://developer.wordpress.org/cli/commands/core/verify-checksums/</a></li><li><a href="https://wordpress.org/documentation/article/faq-my-site-was-hacked/" rel="noopener noreferrer">https://wordpress.org/documentation/article/faq-my-site-was-hacked/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-skipped" data-status="SKIPPED" data-severity="INFO">
+<div><span class="tag skipped">SKIPPED</span> INFO<code class="rule">WPSD-CORE-003</code></div>
+<h3>Not checked: Unexpected files inside core directories</h3>
+<dl>
+<dt>Evidence</dt><dd><ul><li>no checksum source (offline mode)</li></ul></dd>
+<dt>Basis</dt><dd>none</dd>
+<dt>Why it matters</dt><dd>These files are inside wp-admin/, wp-includes/ or the core root but are not part of the official release. They can be leftovers from old versions, host tooling or injected code.</dd>
+<dt>How to fix</dt><dd>Pass --core-checksums FILE (offline; JSON from https://api.wordpress.org/core/checksums/1.0/?version=X&amp;locale=Y), --fetch-checksums (network) or --wp-cli (network).</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/cli/commands/core/verify-checksums/" rel="noopener noreferrer">https://developer.wordpress.org/cli/commands/core/verify-checksums/</a></li><li><a href="https://wordpress.org/documentation/article/faq-my-site-was-hacked/" rel="noopener noreferrer">https://wordpress.org/documentation/article/faq-my-site-was-hacked/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-skipped" data-status="SKIPPED" data-severity="INFO">
+<div><span class="tag skipped">SKIPPED</span> INFO<code class="rule">WPSD-CORE-004</code></div>
+<h3>Not checked: Core files are missing</h3>
+<dl>
+<dt>Evidence</dt><dd><ul><li>no checksum source (offline mode)</li></ul></dd>
+<dt>Basis</dt><dd>none</dd>
+<dt>Why it matters</dt><dd>Files listed in the official checksums are missing. This is often deliberate (e.g. readme.html removed) but can also indicate a broken update.</dd>
+<dt>How to fix</dt><dd>Pass --core-checksums FILE (offline; JSON from https://api.wordpress.org/core/checksums/1.0/?version=X&amp;locale=Y), --fetch-checksums (network) or --wp-cli (network).</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/cli/commands/core/verify-checksums/" rel="noopener noreferrer">https://developer.wordpress.org/cli/commands/core/verify-checksums/</a></li></ul></dd>
+</dl>
+</article>
+</section>
+<section class="group">
+<h2>Passed checks (<span class="count">11</span>)</h2>
+<p class="muted">These checks ran and found nothing.</p>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-CONFIG-001</code></div>
+<h3>wp-config.php located and parsed</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>location: &lt;scan-root-parent&gt;/wp-config.php (parent directory, outside scan root)</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>The configuration file was located and its define() calls were parsed statically.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/apis/wp-config-php/" rel="noopener noreferrer">https://developer.wordpress.org/apis/wp-config-php/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-CONFIG-005</code></div>
+<h3>SCRIPT_DEBUG is off</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>SCRIPT_DEBUG is not defined</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>SCRIPT_DEBUG loads unminified development versions of core CSS and JavaScript. It is a development setting and slightly increases information exposure and page weight.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-CONFIG-009</code></div>
+<h3>Automatic core updates are not disabled</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>AUTOMATIC_UPDATER_DISABLED is not defined</li><li>WP_AUTO_UPDATE_CORE is not defined</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>Disabling the background updater means security releases are not applied automatically.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/upgrade/upgrading/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/upgrade/upgrading/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-CONFIG-010</code></div>
+<h3>WP_ALLOW_REPAIR is off</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>WP_ALLOW_REPAIR is not defined</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>With WP_ALLOW_REPAIR true, /wp-admin/maint/repair.php is reachable without logging in and can be used to trigger expensive database operations.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/apis/wp-config-php/" rel="noopener noreferrer">https://developer.wordpress.org/apis/wp-config-php/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-CONFIG-011</code></div>
+<h3>ALLOW_UNFILTERED_UPLOADS is off</h3>
+<dl>
+<dt>Location</dt><dd><ul><li><code>&lt;scan-root-parent&gt;/wp-config.php</code></li></ul></dd>
+<dt>Evidence</dt><dd><ul><li>ALLOW_UNFILTERED_UPLOADS is not defined</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>ALLOW_UNFILTERED_UPLOADS lets privileged users upload any file type, including executable scripts, bypassing WordPress&#x27; MIME type allow-list.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/apis/wp-config-php/" rel="noopener noreferrer">https://developer.wordpress.org/apis/wp-config-php/</a></li><li><a href="https://developer.wordpress.org/advanced-administration/security/hardening/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/security/hardening/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-CORE-001</code></div>
+<h3>WordPress installation detected</h3>
+<dl>
+<dt>Evidence</dt><dd><ul><li>declared version: 6.6.2</li><li>locale package: en_US (default)</li><li>layout: parent-config</li><li>core directory: .</li><li>wp-config.php is outside the scan root (parent directory); it was read as a single file but the parent directory was not traversed.</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>Core version and layout as declared in wp-includes/version.php. The declared version can be edited by an attacker; only checksum verification confirms it.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/server/wordpress-in-directory/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/server/wordpress-in-directory/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-FILES-002</code></div>
+<h3>No PHP files in unusual locations</h3>
+<dl>
+<dt>Basis</dt><dd>heuristic</dd>
+<dt>Why it matters</dt><dd>Hidden PHP files, double extensions such as image.jpg.php, unknown PHP files directly in wp-content and leftovers in wp-content/upgrade are frequently used to hide malicious code.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/security/hardening/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/security/hardening/</a></li><li><a href="https://wordpress.org/documentation/article/faq-my-site-was-hacked/" rel="noopener noreferrer">https://wordpress.org/documentation/article/faq-my-site-was-hacked/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-FILES-004</code></div>
+<h3>No PHP code hidden in media files</h3>
+<dl>
+<dt>Basis</dt><dd>heuristic</dd>
+<dt>Why it matters</dt><dd>A file with an image or document extension whose content starts with or contains a PHP open tag is often a payload waiting to be included by another script.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://wordpress.org/documentation/article/faq-my-site-was-hacked/" rel="noopener noreferrer">https://wordpress.org/documentation/article/faq-my-site-was-hacked/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-FILES-007</code></div>
+<h3>No log files in the web root</h3>
+<dl>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>debug.log and PHP error_log files often contain paths, queries and sometimes personal data, and are served by default by many web servers.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-FILES-008</code></div>
+<h3>No development tools in the web root</h3>
+<dl>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>phpinfo() pages, database tools such as Adminer, .env files and version-control directories reveal configuration or give direct access to data.</dd>
+<dt>Documentation</dt><dd><ul><li><a href="https://developer.wordpress.org/advanced-administration/security/hardening/" rel="noopener noreferrer">https://developer.wordpress.org/advanced-administration/security/hardening/</a></li></ul></dd>
+</dl>
+</article>
+<article class="finding edge-pass" data-status="PASS" data-severity="INFO">
+<div><span class="tag pass">PASS</span> INFO<code class="rule">WPSD-SCAN-001</code></div>
+<h3>Scan coverage complete</h3>
+<dl>
+<dt>Evidence</dt><dd><ul><li>30 entries indexed under &lt;scan-root&gt;</li></ul></dd>
+<dt>Basis</dt><dd>observed</dd>
+<dt>Why it matters</dt><dd>How much of the installation the scanner could inspect. Limits, unreadable paths and symlinks that point outside the scan root reduce coverage.</dd>
+</dl>
+</article>
+</section>
+</main>
+<footer>
+<p class="note">This is a read-only configuration and file-system audit. Passing every check does not mean the site is secure: it does not test the running site, the database, user accounts, server configuration or known plugin vulnerabilities, and its heuristics can miss malware or flag legitimate code.</p>
+<p>Absolute paths, configuration secrets and credentials in URLs are left out. Relative file names, plugin names and version numbers are included: read the report before you share it.</p>
+<p>The scan did not modify any files.</p>
+</footer>
+<script>
+(function () {
+  "use strict";
+  var controls = document.getElementById("filters");
+  var status = document.getElementById("shown");
+  if (!controls || !status) { return; }
+  var boxes = Array.prototype.slice.call(controls.querySelectorAll("input[type=checkbox]"));
+  var items = Array.prototype.slice.call(document.querySelectorAll(".finding"));
+  var groups = Array.prototype.slice.call(document.querySelectorAll("main section.group"));
+  function apply() {
+    var off = {};
+    boxes.forEach(function (box) { if (!box.checked) { off[box.name + "=" + box.value] = true; } });
+    var shown = 0;
+    items.forEach(function (item) {
+      var hide = ["class", "status", "severity"].some(function (name) {
+        return off[name + "=" + item.getAttribute("data-" + name)];
+      });
+      item.hidden = hide;
+      if (!hide) { shown += 1; }
+    });
+    groups.forEach(function (group) {
+      var total = group.querySelectorAll(".finding").length;
+      var left = group.querySelectorAll(".finding:not([hidden])").length;
+      group.hidden = left === 0;
+      group.querySelector(".count").textContent = left === total ? String(total) : left + " of " + total;
+    });
+    status.textContent = shown === items.length
+      ? "Showing all " + items.length + " findings."
+      : "Filtered: showing " + shown + " of " + items.length + " findings.";
+  }
+  controls.addEventListener("change", apply);
+  document.getElementById("reset").addEventListener("click", function () {
+    boxes.forEach(function (box) { box.checked = true; });
+    apply();
+  });
+  controls.hidden = false;
+  apply();
+}());
+</script>
+</body>
+</html>
